@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Dashboard — Sulangon NHS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    .doc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .doc-item {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all .2s;
+    }
+    .doc-item.uploaded { border-color: var(--success); background: rgba(22,163,74,.04); }
+    .doc-item.missing  { border-color: var(--warning); background: rgba(217,119,6,.04); }
+    .doc-icon { font-size: 28px; flex-shrink: 0; }
+    .doc-name { font-size: 13px; font-weight: 600; }
+    .doc-status { font-size: 11px; margin-top: 3px; }
+    .student-id-card {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .student-id-card::before {
+      content: '';
+      position: absolute;
+      right: -30px; top: -30px;
+      width: 150px; height: 150px;
+      background: rgba(255,255,255,.06);
+      border-radius: 50%;
+    }
+    @media(max-width:768px) { .doc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="dashboard-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">S</div>
+      <div class="logo-text"><span>Sulangon NHS</span><small>Enrollment Portal</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Student Menu</div>
+      <a href="dashboard.html" class="active"><span class="nav-icon">🏠</span>Dashboard</a>
+      <a href="enrollment-form.html"><span class="nav-icon">📝</span>Enrollment Form</a>
+      <a href="dashboard.html#documents"><span class="nav-icon">📄</span>My Documents</a>
+      <a href="dashboard.html#notifications"><span class="nav-icon">🔔</span>Notifications <span class="badge-count" id="notifBadge" style="display:none">0</span></a>
+      <a href="dashboard.html#student-id"><span class="nav-icon">🆔</span>Student ID</a>
+      <div class="sidebar-section">Account</div>
+      <a href="profile.html"><span class="nav-icon">👤</span>My Profile</a>
+      <a href="#" onclick="logout()"><span class="nav-icon">🚪</span>Sign Out</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="dark-toggle" style="width:100%;border-radius:var(--radius-sm)">🌙 Dark Mode</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div>
+          <div class="topbar-title">My Dashboard</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div style="position:relative">
+          <button onclick="toggleNotifs()" style="background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;font-size:20px;cursor:pointer;color:var(--text-secondary)" title="Notifications">🔔</button>
+          <div class="notif-dropdown" id="notifDropdown">
+            <div class="card-header"><h3>Notifications</h3><button onclick="markAllRead()" style="background:none;border:none;font-size:12px;color:var(--primary);cursor:pointer">Mark all read</button></div>
+            <div id="notifList" style="max-height:320px;overflow-y:auto"></div>
+          </div>
+        </div>
+        <div class="avatar" id="userAvatar">?</div>
+        <div><div style="font-size:13px;font-weight:700" id="userName">Loading...</div><div style="font-size:11px;color:var(--text-muted)">Student</div></div>
+      </div>
+    </header>
+
+    <main class="content-area">
+      <div id="pageContent">
+        <div style="text-align:center;padding:60px">
+          <div class="spinner" style="margin:0 auto"></div>
+          <p style="margin-top:16px;color:var(--text-muted)">Loading your dashboard...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/scripts.js"></script>
+<script>
+let dashData = null;
+
+async function loadDashboard() {
+  const data = await API.get(`${API_BASE}/student_dashboard.php`);
+  if (!data.success) {
+    window.location.href = 'login.html';
+    return;
+  }
+  dashData = data;
+  renderDashboard(data);
+}
+
+function renderDashboard(data) {
+  const { student, enrollment, documents, notifications, unread_count } = data;
+
+  // Topbar user info
+  const name = `${student.first_name} ${student.last_name}`;
+  document.getElementById('userName').textContent = name;
+  document.getElementById('userAvatar').textContent = student.first_name[0] + student.last_name[0];
+  document.title = `${name} — Dashboard | Sulangon NHS`;
+
+  // Notification badge
+  if (unread_count > 0) {
+    const badge = document.getElementById('notifBadge');
+    badge.textContent = unread_count;
+    badge.style.display = 'inline';
+  }
+
+  // Render notifications list
+  const notifList = document.getElementById('notifList');
+  if (notifications.length === 0) {
+    notifList.innerHTML = '<div class="empty-state" style="padding:24px"><span class="empty-icon">🔔</span><p>No notifications</p></div>';
+  } else {
+    notifList.innerHTML = notifications.map(n => `
+      <div class="notif-item ${n.is_read ? '' : 'unread'}">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-msg">${n.message}</div>
+        <div class="notif-time">${timeAgo(n.created_at)}</div>
+      </div>
+    `).join('');
+  }
+
+  // Status color
+  const statusColors = { pending: '#7c3aed', approved: '#16a34a', rejected: '#dc2626', under_review: '#0284c7', resubmit: '#d97706' };
+  const statusIcons  = { pending: '⏳', approved: '🎉', rejected: '❌', under_review: '🔍', resubmit: '📎' };
+
+  const status = enrollment?.status || 'no_enrollment';
+  const statusColor = statusColors[status] || '#64748b';
+
+  // Document checklist
+  const docTypes = { birth_certificate: 'Birth Certificate', form137: 'Form 137 / Report Card', good_moral: 'Good Moral Certificate', photo_2x2: '2×2 ID Photo' };
+  const uploadedDocs = new Set((documents || []).map(d => d.document_type));
+
+  document.getElementById('pageContent').innerHTML = `
+    <!-- Welcome Banner -->
+    <div style="background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;border-radius:var(--radius);padding:28px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+      <div>
+        <div style="font-size:13px;opacity:.7;text-transform:uppercase;letter-spacing:1px">Welcome back</div>
+        <h2 style="font-size:24px;margin-top:4px;color:#fff">${name}</h2>
+        <div style="margin-top:8px;font-size:13px;opacity:.75">
+          ${student.student_id ? `Student ID: <strong>${student.student_id}</strong>` : 'Complete your enrollment to get your Student ID'}
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12px;opacity:.6;margin-bottom:6px">ENROLLMENT STATUS</div>
+        <div style="font-size:22px;font-weight:800;color:${statusColor}">${statusIcons[status] || '📋'} ${(status || 'Not Started').replace('_', ' ').toUpperCase()}</div>
+      </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)" id="quickStats">
+      <div class="stat-card ${enrollment ? 'primary' : 'warning'}">
+        <div class="stat-icon">📝</div>
+        <div class="stat-value">${enrollment ? '1' : '0'}</div>
+        <div class="stat-label">Application${enrollment ? ' Submitted' : ' — Not Yet'}</div>
+      </div>
+      <div class="stat-card ${uploadedDocs.size === 4 ? 'success' : 'warning'}">
+        <div class="stat-icon">📄</div>
+        <div class="stat-value">${uploadedDocs.size}/4</div>
+        <div class="stat-label">Documents Uploaded</div>
+      </div>
+      <div class="stat-card ${status === 'approved' ? 'success' : 'purple'}">
+        <div class="stat-icon">🎓</div>
+        <div class="stat-value">${status === 'approved' ? '✓' : '—'}</div>
+        <div class="stat-label">Enrollment ${status === 'approved' ? 'Approved' : 'Approval'}</div>
+      </div>
+    </div>
+
+    <!-- Status Timeline + Documents -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px" class="dashboard-grid">
+
+      <!-- Enrollment Status -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📋 Enrollment Status</h3>
+          <a href="enrollment-form.html" class="btn btn-primary btn-sm">${enrollment ? 'View Form' : 'Start Enrollment'}</a>
+        </div>
+        <div class="card-body">
+          ${!enrollment ? `
+            <div class="empty-state">
+              <span class="empty-icon">📝</span>
+              <p>You haven't submitted an enrollment form yet.</p>
+              <a href="enrollment-form.html" class="btn btn-primary mt-16">Start Enrollment</a>
+            </div>
+          ` : `
+            <div class="status-timeline">
+              <div class="timeline-item done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-title">Account Created</div>
+                <div class="timeline-desc">Your student account is active</div>
+                <div class="timeline-time">${timeAgo(student.account_created)}</div>
+              </div>
+              <div class="timeline-item done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-title">Enrollment Submitted</div>
+                <div class="timeline-desc">${enrollment.enrollment_number} · ${enrollment.grade_level_name}${enrollment.strand_code ? ' — ' + enrollment.strand_code : ''}</div>
+                <div class="timeline-time">${timeAgo(enrollment.submitted_at)}</div>
+              </div>
+              <div class="timeline-item ${['under_review','approved','rejected'].includes(status) ? 'done' : (status === 'pending' ? 'active' : '')}">
+                <div class="timeline-dot"></div>
+                <div class="timeline-title">Document Review</div>
+                <div class="timeline-desc">School validates your documents</div>
+              </div>
+              <div class="timeline-item ${status === 'approved' ? 'done' : (status === 'under_review' ? 'active' : '')}">
+                <div class="timeline-dot"></div>
+                <div class="timeline-title">Final Decision</div>
+                <div class="timeline-desc">${enrollment.admin_remarks || 'Awaiting review'}</div>
+              </div>
+            </div>
+            ${status === 'rejected' ? `<div class="alert alert-danger" style="margin-top:16px">❌ Rejected: ${enrollment.admin_remarks || 'Contact the school for details.'}</div>` : ''}
+            ${status === 'resubmit' ? `<div class="alert alert-warning" style="margin-top:16px">⚠️ Please resubmit your documents: ${enrollment.admin_remarks}</div>` : ''}
+          `}
+        </div>
+      </div>
+
+      <!-- Documents -->
+      <div class="card" id="documents">
+        <div class="card-header">
+          <h3>📄 Requirements</h3>
+          ${enrollment ? `<a href="enrollment-form.html#documents" class="btn btn-outline btn-sm">Upload</a>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="doc-grid">
+            ${Object.entries(docTypes).map(([type, label]) => {
+              const doc = (documents || []).find(d => d.document_type === type);
+              return `
+                <div class="doc-item ${doc ? 'uploaded' : 'missing'}">
+                  <div class="doc-icon">${doc ? '✅' : '📎'}</div>
+                  <div>
+                    <div class="doc-name">${label}</div>
+                    <div class="doc-status" style="color:${doc ? 'var(--success)' : 'var(--warning)'}">
+                      ${doc ? (doc.is_verified ? '✓ Verified' : 'Uploaded — Pending verification') : 'Not yet uploaded'}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${uploadedDocs.size < 4 ? `<div class="alert alert-warning mt-16">⚠️ Please upload all required documents to complete your enrollment.</div>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <!-- Student ID Card -->
+    ${status === 'approved' ? `
+    <div style="margin-top:24px" id="student-id">
+      <div class="card">
+        <div class="card-header"><h3>🆔 Student ID Card</h3><button onclick="window.print()" class="btn btn-outline btn-sm">🖨️ Print</button></div>
+        <div class="card-body">
+          <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+            <div class="student-id-card" style="flex:1;min-width:300px">
+              <div style="font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:2px;margin-bottom:16px">Republic of the Philippines</div>
+              <div style="font-weight:800;font-size:14px;margin-bottom:4px">SULANGON NATIONAL HIGH SCHOOL</div>
+              <div style="font-size:11px;opacity:.6;margin-bottom:20px">Davao Region</div>
+              <div style="font-size:28px;font-weight:800;letter-spacing:2px;color:var(--accent)">${student.student_id}</div>
+              <div style="margin-top:8px;font-size:18px;font-weight:700">${student.first_name} ${student.last_name}</div>
+              <div style="font-size:13px;opacity:.7;margin-top:4px">Grade ${enrollment?.grade_level_name} ${enrollment?.strand_code ? '· ' + enrollment.strand_code : ''}</div>
+              <div style="font-size:11px;opacity:.5;margin-top:20px">S.Y. ${enrollment?.school_year}</div>
+            </div>
+            <div style="text-align:center">
+              <div id="qrCode" class="qr-container"></div>
+              <p style="font-size:12px;color:var(--text-muted);margin-top:8px">Scan QR Code</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- Recent Notifications -->
+    <div class="card mt-24" id="notifications">
+      <div class="card-header"><h3>🔔 Recent Notifications</h3></div>
+      <div class="card-body" style="padding:0">
+        ${(notifications || []).length === 0 ? `
+          <div class="empty-state" style="padding:32px"><span class="empty-icon" style="font-size:32px">🔔</span><p>No notifications yet.</p></div>
+        ` : (notifications || []).map(n => `
+          <div class="notif-item" style="border-left:3px solid ${n.type==='approval'?'var(--success)':n.type==='rejection'?'var(--danger)':'var(--info)'}">
+            <div class="notif-title">${n.title}</div>
+            <div class="notif-msg">${n.message}</div>
+            <div class="notif-time">${timeAgo(n.created_at)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  // Generate QR Code if approved
+  if (status === 'approved' && student.student_id) {
+    const qrEl = document.getElementById('qrCode');
+    if (qrEl) generateQRCode(qrEl, `SNHS:${student.student_id}:${student.first_name} ${student.last_name}`, 128);
+  }
+}
+
+function toggleNotifs() {
+  document.getElementById('notifDropdown').classList.toggle('active');
+}
+
+async function markAllRead() {
+  await API.post(`${API_BASE}/mark_notifications.php`, {});
+  document.getElementById('notifBadge').style.display = 'none';
+  Toast.success('All notifications marked as read.');
+  document.getElementById('notifDropdown').classList.remove('active');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.notif-dropdown') && !e.target.closest('[onclick*="toggleNotifs"]')) {
+    document.getElementById('notifDropdown')?.classList.remove('active');
+  }
+});
+
+document.getElementById('menuToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('active');
+});
+document.getElementById('sidebarOverlay').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('active');
+});
+
+loadDashboard();
+</script>
+</body>
+</html>

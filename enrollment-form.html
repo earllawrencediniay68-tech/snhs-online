@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enrollment Form — Sulangon NHS</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">S</div>
+      <div class="logo-text"><span>Sulangon NHS</span><small>Enrollment Portal</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Student Menu</div>
+      <a href="dashboard.html"><span class="nav-icon">🏠</span>Dashboard</a>
+      <a href="enrollment-form.html" class="active"><span class="nav-icon">📝</span>Enrollment Form</a>
+      <a href="dashboard.html#documents"><span class="nav-icon">📄</span>My Documents</a>
+      <a href="dashboard.html#notifications"><span class="nav-icon">🔔</span>Notifications</a>
+      <div class="sidebar-section">Account</div>
+      <a href="#" onclick="logout()"><span class="nav-icon">🚪</span>Sign Out</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="dark-toggle" style="width:100%;border-radius:var(--radius-sm)">🌙 Dark Mode</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div class="topbar-title">Enrollment Form</div>
+      </div>
+      <div class="topbar-right">
+        <button class="dark-toggle">🌙</button>
+        <a href="dashboard.html" class="btn btn-outline btn-sm">← Back to Dashboard</a>
+      </div>
+    </header>
+
+    <main class="content-area">
+      <div id="alert-area"></div>
+      <div style="max-width:800px;margin:0 auto">
+
+        <div class="card mb-24">
+          <div class="card-header" style="background:var(--primary);color:#fff">
+            <div>
+              <h3 style="color:#fff">📝 Online Enrollment Form</h3>
+              <p style="font-size:13px;opacity:.75;margin-top:2px">School Year <span id="schoolYearDisplay">2025–2026</span></p>
+            </div>
+            <div id="statusBadge"></div>
+          </div>
+          <div class="card-body">
+
+            <form id="enrollmentForm" enctype="multipart/form-data" novalidate>
+              <!-- Academic Information -->
+              <div class="section-heading" style="font-size:14px;font-weight:700;color:var(--primary);margin-bottom:16px;text-transform:uppercase;letter-spacing:1px">
+                🎓 Academic Information
+              </div>
+
+              <div class="form-row cols-2">
+                <div class="form-group">
+                  <label class="form-label">Grade Level to Enroll <span class="required">*</span></label>
+                  <select id="grade_level_id" name="grade_level_id" class="form-control" data-validate="required" onchange="handleGradeChange()">
+                    <option value="">Select Grade Level</option>
+                  </select>
+                  <div id="grade_level_id-error" class="form-error"></div>
+                </div>
+                <div class="form-group" id="strandGroup" style="display:none">
+                  <label class="form-label">Strand <span class="required">*</span></label>
+                  <select id="strand_id" name="strand_id" class="form-control">
+                    <option value="">Select Strand</option>
+                  </select>
+                  <div id="strand_id-error" class="form-error"></div>
+                </div>
+              </div>
+
+              <div class="form-row cols-2">
+                <div class="form-group">
+                  <label class="form-label">Previous School</label>
+                  <input type="text" id="previous_school" name="previous_school" class="form-control" placeholder="Name of previous school">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">LRN (Learner Reference Number)</label>
+                  <input type="text" id="lrn" name="lrn" class="form-control" placeholder="12-digit LRN" maxlength="12">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Previous School Address</label>
+                <input type="text" id="previous_school_address" name="previous_school_address" class="form-control" placeholder="Complete address of previous school">
+              </div>
+
+              <div class="form-row cols-2">
+                <div class="form-group">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                    <input type="checkbox" id="is_transferee" name="is_transferee" value="1"> Transferee
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+                    <input type="checkbox" id="is_returning" name="is_returning" value="1"> Returning Student
+                  </label>
+                </div>
+              </div>
+
+              <hr style="border:none;border-top:2px solid var(--border);margin:24px 0">
+
+              <!-- Document Upload -->
+              <div class="section-heading" style="font-size:14px;font-weight:700;color:var(--primary);margin-bottom:16px;text-transform:uppercase;letter-spacing:1px" id="documents">
+                📎 Upload Requirements
+              </div>
+              <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px">
+                Upload scanned copies or clear photos. Accepted formats: JPG, PNG, PDF. Max size: 5MB per file.
+              </p>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" class="upload-grid">
+
+                <div class="form-group">
+                  <label class="form-label">PSA Birth Certificate <span class="required">*</span></label>
+                  <div class="file-upload" id="birth_certificate-upload">
+                    <input type="file" id="birth_certificate" name="birth_certificate" accept=".jpg,.jpeg,.png,.pdf">
+                    <span class="file-upload-icon">📋</span>
+                    <div class="file-upload-text">Click to upload Birth Certificate</div>
+                    <div class="file-upload-hint">JPG, PNG, or PDF · Max 5MB</div>
+                  </div>
+                  <div class="file-preview" id="birth_certificate-preview"></div>
+                  <div id="birth_cert_status" class="mt-8"></div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Form 137 / Report Card <span class="required">*</span></label>
+                  <div class="file-upload" id="form137-upload">
+                    <input type="file" id="form137" name="form137" accept=".jpg,.jpeg,.png,.pdf">
+                    <span class="file-upload-icon">📊</span>
+                    <div class="file-upload-text">Click to upload Form 137</div>
+                    <div class="file-upload-hint">JPG, PNG, or PDF · Max 5MB</div>
+                  </div>
+                  <div class="file-preview" id="form137-preview"></div>
+                  <div id="form137_status" class="mt-8"></div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Good Moral Certificate <span class="required">*</span></label>
+                  <div class="file-upload" id="good_moral-upload">
+                    <input type="file" id="good_moral" name="good_moral" accept=".jpg,.jpeg,.png,.pdf">
+                    <span class="file-upload-icon">🏆</span>
+                    <div class="file-upload-text">Click to upload Good Moral Cert.</div>
+                    <div class="file-upload-hint">JPG, PNG, or PDF · Max 5MB</div>
+                  </div>
+                  <div class="file-preview" id="good_moral-preview"></div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">2×2 ID Photo <span class="required">*</span></label>
+                  <div class="file-upload" id="photo_2x2-upload">
+                    <input type="file" id="photo_2x2" name="photo_2x2" accept=".jpg,.jpeg,.png">
+                    <span class="file-upload-icon">🖼️</span>
+                    <div class="file-upload-text">Click to upload 2×2 Photo</div>
+                    <div class="file-upload-hint">JPG or PNG only · White background</div>
+                  </div>
+                  <div class="file-preview" id="photo_2x2-preview"></div>
+                </div>
+
+              </div>
+
+              <hr style="border:none;border-top:2px solid var(--border);margin:24px 0">
+
+              <div style="background:rgba(26,58,107,.06);border-radius:var(--radius-sm);padding:16px;margin-bottom:24px;font-size:13px;color:var(--text-secondary)">
+                <strong>📌 Important:</strong> Please ensure all uploaded documents are clear and readable. Blurry or incomplete documents may cause delays in your application. The school reserves the right to request re-submission of documents.
+              </div>
+
+              <div style="display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap">
+                <button type="button" class="btn btn-outline" onclick="saveDraft()">💾 Save Draft</button>
+                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                  📨 Submit Enrollment
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/scripts.js"></script>
+<script>
+let gradeLevels = [], strands = [];
+
+async function loadFormData() {
+  const data = await API.get(`${API_BASE}/enrollment.php`);
+  if (!data.success) { window.location.href = 'login.html'; return; }
+
+  gradeLevels = data.grade_levels || [];
+  strands     = data.strands || [];
+
+  // Populate grade levels
+  const glSelect = document.getElementById('grade_level_id');
+  gradeLevels.forEach(gl => {
+    glSelect.innerHTML += `<option value="${gl.id}" data-shs="${gl.is_shs}">${gl.name}</option>`;
+  });
+
+  // Populate strands
+  const strandSelect = document.getElementById('strand_id');
+  strands.forEach(s => {
+    strandSelect.innerHTML += `<option value="${s.id}">${s.code} — ${s.name}</option>`;
+  });
+
+  // Pre-fill if existing enrollment
+  if (data.enrollment) {
+    const e = data.enrollment;
+    document.getElementById('grade_level_id').value = e.grade_level_id;
+    handleGradeChange();
+    if (e.strand_id) document.getElementById('strand_id').value = e.strand_id;
+    document.getElementById('previous_school').value = e.previous_school || '';
+    document.getElementById('lrn').value = e.lrn || '';
+    document.getElementById('previous_school_address').value = e.previous_school_address || '';
+    document.getElementById('is_transferee').checked = e.is_transferee;
+    document.getElementById('is_returning').checked  = e.is_returning;
+    document.getElementById('statusBadge').innerHTML = statusBadge(e.status);
+    Toast.info('Existing enrollment loaded. You can update and resubmit.');
+  }
+
+  // Mark already-uploaded docs
+  if (data.documents) {
+    data.documents.forEach(doc => {
+      const uploadEl = document.getElementById(`${doc.document_type}-upload`);
+      if (uploadEl) {
+        uploadEl.classList.add('uploaded');
+        const textEl = uploadEl.querySelector('.file-upload-text');
+        if (textEl) textEl.textContent = `✓ ${doc.original_filename}`;
+      }
+    });
+  }
+
+  // Init file upload handlers
+  ['birth_certificate', 'form137', 'good_moral', 'photo_2x2'].forEach(id => {
+    FileUpload.init(`${id}-upload`, {
+      types: id === 'photo_2x2' ? ['image/jpeg', 'image/png'] : undefined,
+    });
+    const previewId = `${id}-preview`;
+    // Reassign preview to correct element ID
+    const el = document.getElementById(`${id}-upload`);
+    if (el) el.querySelector('.file-preview') || el.insertAdjacentHTML('beforeend', `<div class="file-preview" id="${id}-preview2"></div>`);
+  });
+}
+
+function handleGradeChange() {
+  const select = document.getElementById('grade_level_id');
+  const selected = select.options[select.selectedIndex];
+  const isShs = selected && selected.getAttribute('data-shs') === 'true';
+  const strandGroup = document.getElementById('strandGroup');
+  strandGroup.style.display = isShs ? 'block' : 'none';
+  const strandSelect = document.getElementById('strand_id');
+  if (isShs) {
+    strandSelect.setAttribute('data-validate', 'required');
+  } else {
+    strandSelect.removeAttribute('data-validate');
+    strandSelect.value = '';
+  }
+}
+
+async function saveDraft() {
+  Toast.info('Draft saved. You can continue later.');
+  // In production, would call a save-draft endpoint
+}
+
+document.getElementById('enrollmentForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!FormValidator.validate(e.target)) return;
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:18px;height:18px;border-width:2px"></span> Submitting...';
+
+  const formData = new FormData(e.target);
+  formData.append('school_year', '2025-2026');
+
+  const data = await API.postForm(`${API_BASE}/enrollment.php`, formData);
+
+  btn.disabled = false;
+  btn.innerHTML = '📨 Submit Enrollment';
+
+  if (data.success) {
+    document.getElementById('alert-area').innerHTML =
+      `<div class="alert alert-success">🎉 ${data.message}</div>`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => window.location.href = 'dashboard.html', 2000);
+  }
+});
+
+document.getElementById('menuToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('active');
+});
+document.getElementById('sidebarOverlay').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('active');
+});
+
+loadFormData();
+</script>
+</body>
+</html>

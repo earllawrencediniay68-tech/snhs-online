@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sulangon National High School — Online Enrollment</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      transition: all .2s ease;
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+    .feature-icon {
+      width: 60px; height: 60px;
+      background: rgba(26,58,107,.1);
+      border-radius: 14px;
+      font-size: 28px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .how-step {
+      display: flex; align-items: flex-start; gap: 20px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; margin-bottom: 16px;
+    }
+    .step-num {
+      width: 48px; height: 48px; background: var(--primary); color: #fff;
+      border-radius: 12px; font-size: 20px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .footer { background: var(--primary-dark); color: rgba(255,255,255,.7); padding: 40px; text-align: center; margin-top: 0; }
+    .footer a { color: var(--accent); }
+    .section { padding: 72px 40px; }
+    .section-alt { background: var(--bg-card); }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .section-header { text-align: center; margin-bottom: 48px; }
+    .section-header h2 { font-size: 32px; }
+    .section-header p { color: var(--text-secondary); margin-top: 8px; font-size: 16px; }
+    .announce-bar {
+      background: var(--accent);
+      color: var(--primary-dark);
+      text-align: center;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    @media(max-width:768px){
+      .features-grid { grid-template-columns: 1fr; }
+      .hero { padding: 56px 24px; }
+      .section { padding: 48px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Announcement Bar -->
+<div class="announce-bar">
+  📢 Enrollment for School Year 2025–2026 is now OPEN! Register online to secure your slot.
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <div class="logo">S</div>
+    <div>
+      <div style="font-size:13px;font-weight:800">Sulangon NHS</div>
+      <div style="font-size:10px;opacity:.6;font-weight:400">Online Enrollment Portal</div>
+    </div>
+  </div>
+  <ul class="navbar-nav">
+    <li><a href="index.html" class="active">Home</a></li>
+    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#requirements">Requirements</a></li>
+    <li><a href="login.html">Login</a></li>
+    <li><a href="register.html" class="btn btn-accent btn-sm">Enroll Now</a></li>
+    <li><button class="dark-toggle" title="Toggle Dark Mode">🌙</button></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge">🎓 School Year 2025–2026</div>
+      <h1>Enroll Online at<br><span>Sulangon National</span><br>High School</h1>
+      <p>Fast, secure, and convenient online enrollment. Complete your registration from the comfort of your home.</p>
+      <div class="d-flex gap-12" style="flex-wrap:wrap">
+        <a href="register.html" class="btn btn-accent btn-lg">Start Enrollment →</a>
+        <a href="login.html"    class="btn btn-outline btn-lg" style="border-color:rgba(255,255,255,.4);color:#fff">Check Status</a>
+      </div>
+      <div style="margin-top:32px;display:flex;gap:40px;flex-wrap:wrap">
+        <div><div style="font-size:28px;font-weight:800;color:var(--accent)">500+</div><div style="font-size:13px;opacity:.7">Students Enrolled</div></div>
+        <div><div style="font-size:28px;font-weight:800;color:var(--accent)">6</div><div style="font-size:13px;opacity:.7">Grade Levels</div></div>
+        <div><div style="font-size:28px;font-weight:800;color:var(--accent)">100%</div><div style="font-size:13px;opacity:.7">Online Process</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>Why Enroll Online?</h2>
+      <p>Our digital enrollment system makes the process easier for students and parents.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3 style="margin-bottom:8px">Fast & Easy</h3>
+        <p style="color:var(--text-secondary);font-size:14px">Complete your enrollment form in minutes without leaving home. No long lines.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3 style="margin-bottom:8px">Secure</h3>
+        <p style="color:var(--text-secondary);font-size:14px">Your personal data is protected with industry-standard encryption and security.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3 style="margin-bottom:8px">Mobile Friendly</h3>
+        <p style="color:var(--text-secondary);font-size:14px">Works on any device — smartphone, tablet, or computer.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📄</div>
+        <h3 style="margin-bottom:8px">Easy Upload</h3>
+        <p style="color:var(--text-secondary);font-size:14px">Upload required documents directly from your device. JPG, PNG, and PDF supported.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔔</div>
+        <h3 style="margin-bottom:8px">Real-time Updates</h3>
+        <p style="color:var(--text-secondary);font-size:14px">Receive instant notifications on your enrollment status and document verification.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🆔</div>
+        <h3 style="margin-bottom:8px">Digital Student ID</h3>
+        <p style="color:var(--text-secondary);font-size:14px">Auto-generated student ID with QR code upon approval of your enrollment.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section section-alt" id="how-it-works">
+  <div class="container">
+    <div class="section-header">
+      <h2>How It Works</h2>
+      <p>Simple 4-step process to complete your enrollment</p>
+    </div>
+    <div style="max-width:640px;margin:0 auto">
+      <div class="how-step">
+        <div class="step-num">1</div>
+        <div>
+          <h4 style="margin-bottom:6px">Create an Account</h4>
+          <p style="color:var(--text-secondary);font-size:14px">Register with your personal information, contact details, and create a secure password.</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-num">2</div>
+        <div>
+          <h4 style="margin-bottom:6px">Complete Enrollment Form</h4>
+          <p style="color:var(--text-secondary);font-size:14px">Fill in your academic details, choose your grade level and strand (for Senior High).</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-num">3</div>
+        <div>
+          <h4 style="margin-bottom:6px">Upload Requirements</h4>
+          <p style="color:var(--text-secondary);font-size:14px">Submit your Birth Certificate, Form 137/Report Card, Good Moral Certificate, and 2×2 photo.</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-num">4</div>
+        <div>
+          <h4 style="margin-bottom:6px">Wait for Approval</h4>
+          <p style="color:var(--text-secondary);font-size:14px">Our admissions team will review your application and notify you of the result via the portal.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Requirements -->
+<section class="section" id="requirements">
+  <div class="container">
+    <div class="section-header">
+      <h2>Enrollment Requirements</h2>
+      <p>Prepare the following documents before starting your enrollment</p>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:800px;margin:0 auto">
+      <div class="card"><div class="card-body">
+        <h4 style="margin-bottom:16px;color:var(--primary)">📋 For Grade 7 – 10</h4>
+        <ul style="color:var(--text-secondary);font-size:14px;padding-left:20px;line-height:2">
+          <li>PSA Birth Certificate</li>
+          <li>Form 138 / Report Card</li>
+          <li>Good Moral Certificate</li>
+          <li>2×2 ID Picture (white background)</li>
+          <li>LRN (Learner Reference Number)</li>
+        </ul>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <h4 style="margin-bottom:16px;color:var(--primary)">🎓 For Grade 11 – 12 (SHS)</h4>
+        <ul style="color:var(--text-secondary);font-size:14px;padding-left:20px;line-height:2">
+          <li>PSA Birth Certificate</li>
+          <li>Junior High School Card (Form 138)</li>
+          <li>Certificate of Good Moral Character</li>
+          <li>2×2 ID Picture (white background)</li>
+          <li>Career Assessment Results (optional)</li>
+        </ul>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section style="background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:72px 40px;text-align:center">
+  <div class="container">
+    <h2 style="color:#fff;font-size:36px;margin-bottom:12px">Ready to Enroll?</h2>
+    <p style="color:rgba(255,255,255,.75);font-size:16px;margin-bottom:32px">Don't miss the enrollment period. Register now to secure your slot.</p>
+    <a href="register.html" class="btn btn-accent btn-lg">Create Account Now →</a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:8px">Sulangon National High School</div>
+    <p>Sulangon, Dapitan City Zambo del Norte| Philippines</p>
+    <p style="margin-top:8px">
+      <a href="login.html">Student Portal</a> &bull;
+      <a href="login.html?role=admin" style="margin:0 8px">Admin Login</a> &bull;
+      <a href="#requirements">Requirements</a>
+    </p>
+    <p style="margin-top:16px;font-size:12px;opacity:.5">© 2025 Sulangon NHS Online Enrollment System. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="js/scripts.js"></script>
+</body>
+</html>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Sulangon NHS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+    .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+    .chart-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 20px; }
+    .filter-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .filter-select { padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card); font-family: var(--font); font-size: 13px; color: var(--text-primary); }
+    .action-btn { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text-secondary); transition: all .2s; }
+    .action-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .action-btn.approve { border-color: var(--success); color: var(--success); }
+    .action-btn.reject  { border-color: var(--danger);  color: var(--danger);  }
+    .action-btn.review  { border-color: var(--info);    color: var(--info);    }
+    @media(max-width:900px){ .charts-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">S</div>
+      <div class="logo-text"><span>Sulangon NHS</span><small>Admin Panel</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Administration</div>
+      <a href="admin-dashboard.html" class="active"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="admin-dashboard.html#enrollments"><span class="nav-icon">📋</span>Enrollments</a>
+      <a href="admin-dashboard.html#approvals"><span class="nav-icon">✅</span>Pending Approvals</a>
+      <a href="admin-dashboard.html#students"><span class="nav-icon">👩‍🎓</span>All Students</a>
+      <div class="sidebar-section">Tools</div>
+      <a href="#" onclick="exportCSV()"><span class="nav-icon">📥</span>Export Report</a>
+      <div class="sidebar-section">Account</div>
+      <a href="#" onclick="logout()"><span class="nav-icon">🚪</span>Sign Out</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="dark-toggle" style="width:100%;border-radius:var(--radius-sm)">🌙 Dark Mode</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div>
+          <div class="topbar-title">Admin Dashboard</div>
+          <div style="font-size:12px;color:var(--text-muted)">School Year 2025–2026</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="dark-toggle">🌙</button>
+        <div class="avatar" style="background:var(--danger)" id="adminAvatar">A</div>
+        <div><div style="font-size:13px;font-weight:700" id="adminName">Admin</div><div style="font-size:11px;color:var(--text-muted)">Administrator</div></div>
+      </div>
+    </header>
+
+    <main class="content-area">
+
+      <!-- Overview Stats -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card primary">
+          <div class="stat-icon">👩‍🎓</div>
+          <div class="stat-value" id="totalStudents">—</div>
+          <div class="stat-label">Total Applications</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-value" id="pendingCount">—</div>
+          <div class="stat-label">Pending Review</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="approvedCount">—</div>
+          <div class="stat-label">Approved</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-icon">❌</div>
+          <div class="stat-value" id="rejectedCount">—</div>
+          <div class="stat-label">Rejected</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>📊 Enrollment by Grade Level</h3>
+          <canvas id="gradeChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>📈 Monthly Applications Trend</h3>
+          <canvas id="trendChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Enrollments Table -->
+      <div class="card mt-24" id="enrollments">
+        <div class="card-header">
+          <h3>📋 Enrollment Applications</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <a href="#" onclick="exportCSV()" class="btn btn-outline btn-sm">📥 Export CSV</a>
+            <button onclick="loadEnrollments(currentPage, currentStatus, currentGrade, currentSearch)" class="btn btn-primary btn-sm">🔄 Refresh</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding-bottom:0">
+          <!-- Filter Bar -->
+          <div class="filter-bar">
+            <div class="search-bar">
+              <span class="search-icon">🔍</span>
+              <input type="text" class="form-control" id="searchInput" placeholder="Search name, email, ID..."
+                     oninput="debounceSearch(this.value)">
+            </div>
+            <select class="filter-select" id="statusFilter" onchange="filterChange()">
+              <option value="">All Statuses</option>
+              <option value="pending">⏳ Pending</option>
+              <option value="under_review">🔍 Under Review</option>
+              <option value="approved">✅ Approved</option>
+              <option value="rejected">❌ Rejected</option>
+              <option value="resubmit">📎 Resubmit</option>
+            </select>
+            <select class="filter-select" id="gradeFilter" onchange="filterChange()">
+              <option value="">All Grade Levels</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper" style="border-radius:0;border:none;border-top:1px solid var(--border)">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Grade Level</th>
+                <th>Strand</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="enrollmentsTable">
+              <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="font-size:13px;color:var(--text-muted)" id="tableInfo">Showing 0–0 of 0</div>
+            <div class="pagination" id="pagination"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Action Modal -->
+<div class="modal-backdrop" id="actionModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Update Enrollment Status</h3>
+      <button onclick="closeModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted)">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="modalStudentInfo" style="background:var(--bg);border-radius:var(--radius-sm);padding:16px;margin-bottom:16px;font-size:14px"></div>
+      <input type="hidden" id="modalEnrollmentId">
+      <input type="hidden" id="modalNewStatus">
+      <div class="form-group">
+        <label class="form-label">Admin Remarks / Notes</label>
+        <textarea id="modalRemarks" class="form-control" rows="3" placeholder="Optional remarks for the student..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalConfirmBtn" onclick="confirmStatusUpdate()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Student Detail Modal -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h3>👩‍🎓 Student Details</h3>
+      <button onclick="closeDetailModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted)">×</button>
+    </div>
+    <div class="modal-body" id="detailContent">Loading...</div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeDetailModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/scripts.js"></script>
+<script>
+let currentPage = 1, currentStatus = '', currentGrade = '', currentSearch = '';
+let gradeChart, trendChart, searchTimeout;
+let chartGradeLabels = [], chartGradeData = [];
+
+async function loadDashboard() {
+  const data = await API.get(`${API_BASE}/admin/dashboard.php?action=dashboard`);
+  if (!data.success) { window.location.href = 'login.html'; return; }
+
+  const { totals, by_grade, recent_enrollments, monthly_trend, admin } = data;
+
+  document.getElementById('adminName').textContent = admin?.full_name || 'Admin';
+  document.getElementById('adminAvatar').textContent = (admin?.full_name || 'A')[0];
+
+  document.getElementById('totalStudents').textContent = fmt(totals?.total_students);
+  document.getElementById('pendingCount').textContent   = fmt(totals?.pending);
+  document.getElementById('approvedCount').textContent  = fmt(totals?.approved);
+  document.getElementById('rejectedCount').textContent  = fmt(totals?.rejected);
+
+  // Grade filter options
+  const gradeFilter = document.getElementById('gradeFilter');
+  by_grade.forEach(g => {
+    gradeFilter.innerHTML += `<option value="${g.grade_level}">${g.grade_level}</option>`;
+  });
+
+  // Grade chart
+  chartGradeLabels = by_grade.map(g => g.grade_level);
+  chartGradeData   = by_grade.map(g => parseInt(g.approved) || 0);
+
+  const gradeCtx = document.getElementById('gradeChart').getContext('2d');
+  gradeChart = new Chart(gradeCtx, {
+    type: 'bar',
+    data: {
+      labels: chartGradeLabels,
+      datasets: [{
+        label: 'Approved',
+        data: chartGradeData,
+        backgroundColor: 'rgba(26,58,107,.8)',
+        borderRadius: 6,
+      }, {
+        label: 'Pending',
+        data: by_grade.map(g => parseInt(g.pending) || 0),
+        backgroundColor: 'rgba(212,175,55,.7)',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } } }
+    }
+  });
+
+  // Trend chart
+  const trendCtx = document.getElementById('trendChart').getContext('2d');
+  trendChart = new Chart(trendCtx, {
+    type: 'line',
+    data: {
+      labels: monthly_trend.map(t => t.month),
+      datasets: [{
+        label: 'Applications',
+        data: monthly_trend.map(t => parseInt(t.count)),
+        borderColor: 'rgb(26,58,107)',
+        backgroundColor: 'rgba(26,58,107,.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } } }
+    }
+  });
+
+  loadEnrollments(1);
+}
+
+async function loadEnrollments(page = 1, status = currentStatus, grade = currentGrade, search = currentSearch) {
+  currentPage = page; currentStatus = status; currentGrade = grade; currentSearch = search;
+  const params = new URLSearchParams({ action: 'enrollments', page, ...(status && {status}), ...(grade && {grade}), ...(search && {search}) });
+  const data = await API.get(`${API_BASE}/admin/dashboard.php?${params}`);
+  if (!data.success) return;
+
+  const tbody = document.getElementById('enrollmentsTable');
+  if (!data.enrollments.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state" style="padding:40px;text-align:center;color:var(--text-muted)">No enrollments found.</td></tr>';
+    document.getElementById('tableInfo').textContent = 'Showing 0–0 of 0';
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+
+  const start = (page - 1) * data.per_page + 1;
+  const end   = Math.min(page * data.per_page, data.total);
+  document.getElementById('tableInfo').textContent = `Showing ${start}–${end} of ${data.total}`;
+
+  tbody.innerHTML = data.enrollments.map(e => `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="avatar">${e.first_name[0]}${e.last_name[0]}</div>
+          <div>
+            <div style="font-weight:600">${e.first_name} ${e.last_name}</div>
+            <div style="font-size:12px;color:var(--text-muted)">${e.email}</div>
+            ${e.student_code ? `<div style="font-size:11px;color:var(--primary)">${e.student_code}</div>` : ''}
+          </div>
+        </div>
+      </td>
+      <td>${e.grade_level}</td>
+      <td>${e.strand_code || '<span style="color:var(--text-muted)">—</span>'}</td>
+      <td><div style="font-size:13px">${new Date(e.submitted_at).toLocaleDateString('en-PH')}</div></td>
+      <td>${statusBadge(e.status)}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="action-btn" onclick="viewDetail(${e.enrollment_id})">👁 View</button>
+          ${e.status !== 'approved' ? `<button class="action-btn approve" onclick="openModal(${e.enrollment_id}, '${e.first_name} ${e.last_name}', 'approved')">✅</button>` : ''}
+          ${e.status !== 'rejected' ? `<button class="action-btn reject"  onclick="openModal(${e.enrollment_id}, '${e.first_name} ${e.last_name}', 'rejected')">❌</button>` : ''}
+          ${e.status === 'pending'  ? `<button class="action-btn review"  onclick="openModal(${e.enrollment_id}, '${e.first_name} ${e.last_name}', 'under_review')">🔍</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  renderPagination(document.getElementById('pagination'), page, data.pages, (p) => loadEnrollments(p));
+}
+
+function openModal(enrollmentId, studentName, newStatus) {
+  const labels = { approved: 'Approve Enrollment', rejected: 'Reject Enrollment', under_review: 'Mark Under Review', resubmit: 'Request Resubmission' };
+  document.getElementById('modalTitle').textContent = labels[newStatus] || 'Update Status';
+  document.getElementById('modalStudentInfo').innerHTML = `<strong>Student:</strong> ${studentName}<br><strong>Action:</strong> ${newStatus.replace('_',' ').toUpperCase()}`;
+  document.getElementById('modalEnrollmentId').value = enrollmentId;
+  document.getElementById('modalNewStatus').value = newStatus;
+  document.getElementById('modalRemarks').value = '';
+  const confirmBtn = document.getElementById('modalConfirmBtn');
+  const colors = { approved: 'btn-success', rejected: 'btn-danger', under_review: 'btn-primary', resubmit: 'btn-warning' };
+  confirmBtn.className = `btn ${colors[newStatus] || 'btn-primary'}`;
+  document.getElementById('actionModal').classList.add('active');
+}
+
+function closeModal() { document.getElementById('actionModal').classList.remove('active'); }
+function closeDetailModal() { document.getElementById('detailModal').classList.remove('active'); }
+
+async function confirmStatusUpdate() {
+  const id      = document.getElementById('modalEnrollmentId').value;
+  const status  = document.getElementById('modalNewStatus').value;
+  const remarks = document.getElementById('modalRemarks').value;
+
+  const data = await API.post(`${API_BASE}/admin/dashboard.php?action=update_status`, {
+    enrollment_id: id, status, remarks
+  });
+
+  if (data.success) {
+    Toast.success(data.message);
+    closeModal();
+    loadEnrollments(currentPage);
+    loadDashboard(); // Refresh stats
+  }
+}
+
+async function viewDetail(enrollmentId) {
+  document.getElementById('detailContent').innerHTML = '<div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div>';
+  document.getElementById('detailModal').classList.add('active');
+
+  const data = await API.get(`${API_BASE}/admin/dashboard.php?action=enrollment_detail&id=${enrollmentId}`);
+  if (!data.success) return;
+
+  const { enrollment, student, documents } = data;
+  const docLabels = { birth_certificate: 'Birth Certificate', form137: 'Form 137', good_moral: 'Good Moral', photo_2x2: '2×2 Photo' };
+
+  document.getElementById('detailContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Full Name</span><div style="font-weight:700;margin-top:2px">${student.first_name} ${student.middle_name || ''} ${student.last_name}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Email</span><div style="margin-top:2px">${student.email}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Gender</span><div style="margin-top:2px">${student.gender}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Date of Birth</span><div style="margin-top:2px">${new Date(student.date_of_birth).toLocaleDateString('en-PH')}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Contact</span><div style="margin-top:2px">${student.contact_number}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Guardian</span><div style="margin-top:2px">${student.parent_guardian_name}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Grade Level</span><div style="margin-top:2px">${enrollment.grade_level}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Strand</span><div style="margin-top:2px">${enrollment.strand_code || '—'}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Previous School</span><div style="margin-top:2px">${enrollment.previous_school || '—'}</div></div>
+      <div><span style="font-size:12px;color:var(--text-muted);text-transform:uppercase">Status</span><div style="margin-top:4px">${statusBadge(enrollment.status)}</div></div>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin-bottom:16px">
+    <h4 style="font-size:14px;font-weight:700;margin-bottom:12px">📄 Documents</h4>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${Object.entries(docLabels).map(([type, label]) => {
+        const doc = documents.find(d => d.document_type === type);
+        return `<div style="border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">${doc ? '✅' : '❌'}</span>
+          <div>
+            <div style="font-size:13px;font-weight:600">${label}</div>
+            <div style="font-size:11px;color:var(--text-muted)">${doc ? (doc.is_verified ? 'Verified' : 'Uploaded — Unverified') : 'Not uploaded'}</div>
+          </div>
+          ${doc && !doc.is_verified ? `<button onclick="verifyDoc(${doc.id})" class="btn btn-success btn-sm" style="margin-left:auto">Verify</button>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:20px;justify-content:flex-end;flex-wrap:wrap">
+      ${enrollment.status !== 'approved' ? `<button class="btn btn-success btn-sm" onclick="openModal(${enrollment.enrollment_id}, '${student.first_name}', 'approved');closeDetailModal()">✅ Approve</button>` : ''}
+      ${enrollment.status !== 'rejected' ? `<button class="btn btn-danger btn-sm"  onclick="openModal(${enrollment.enrollment_id}, '${student.first_name}', 'rejected');closeDetailModal()">❌ Reject</button>` : ''}
+    </div>
+  `;
+}
+
+async function verifyDoc(docId) {
+  const data = await API.post(`${API_BASE}/admin/dashboard.php?action=verify_document`, { document_id: docId, verified: true });
+  if (data.success) Toast.success('Document verified.');
+}
+
+function filterChange() {
+  currentStatus = document.getElementById('statusFilter').value;
+  currentGrade  = document.getElementById('gradeFilter').value;
+  loadEnrollments(1);
+}
+
+function debounceSearch(val) {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => loadEnrollments(1, currentStatus, currentGrade, val), 400);
+}
+
+function exportCSV() {
+  window.open(`${API_BASE}/admin/dashboard.php?action=export&format=csv`, '_blank');
+}
+
+document.getElementById('menuToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('active');
+});
+document.getElementById('sidebarOverlay').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('active');
+});
+
+// Close modals on backdrop click
+document.getElementById('actionModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeDetailModal(); });
+
+loadDashboard();
+</script>
+</body>
+</html>
